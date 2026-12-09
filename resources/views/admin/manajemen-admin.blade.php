@@ -776,6 +776,30 @@
     }
 }
 
+.detail-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: #E8F1FA;
+    color: #004680;
+    border-radius: 7px;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background 0.2s;
+}
+
+.detail-btn:hover {
+    background: #D6E7F6;
+}
+
+.detail-btn .material-symbols-outlined {
+    font-size: 18px;
+}
+
 .add-admin-btn {
     display: inline-flex;
     align-items: center;
@@ -956,15 +980,16 @@
 
     <div class="table-wrap">
         <table>
-            <thead>
-                <tr>
-                    <th>NO.</th>
-                    <th>NAMA UNIT</th>
-                    <th>ADMIN UNIT</th>
-                    <th>JUMLAH SURVEI</th>
-                    <th>AKSI</th>
-                </tr>
-            </thead>
+<thead>
+    <tr>
+        <th>NO.</th>
+        <th>AKUN ADMIN</th>
+        <th>JENIS ADMIN</th>
+        <th>UNIT</th>
+        <th>STATUS AKUN</th>
+        <th>AKSI</th>
+    </tr>
+</thead>
 
             <tbody>
                 @forelse ($daftarUnit as $index => $unit)
@@ -1019,7 +1044,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5">
+                        <td colspan="6">
                             <div class="empty-state">
                                 <span class="material-symbols-outlined">corporate_fare</span>
                                 <strong>Belum ada unit kampus</strong>
@@ -1177,6 +1202,18 @@
                                             Aktif
                                         </span>
                                     </td>
+<td>
+    @if ($admin->role === 'admin_unit')
+        <a href="{{ route('admin.manajemen-admin.detail', $admin->id) }}"
+           class="detail-btn">
+            <span class="material-symbols-outlined">visibility</span>
+            Detail
+        </a>
+    @else
+        <span class="muted-text">—</span>
+    @endif
+</td>
+
                                 </tr>
                             @empty
                                 <tr>

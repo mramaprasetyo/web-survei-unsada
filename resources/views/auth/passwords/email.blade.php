@@ -193,9 +193,6 @@
 
                 {{-- Menampilkan tautan reset lokal untuk pengujian tanpa SMTP. --}}
                 @if (session('reset_url'))
-                    <p style="margin-top: 12px;">
-                        Tautan reset untuk pengujian:
-                    </p>
 
                     <a href="{{ session('reset_url') }}"
                        style="display:block; margin-top:8px; color:#004680; word-break:break-all;">

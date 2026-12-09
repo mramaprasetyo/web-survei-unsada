@@ -26,28 +26,48 @@ class PasswordResetController extends Controller
     }
 
     // Memproses permintaan tautan reset password.
-    public function sendResetLinkEmail(Request $request)
-    {
-        // Memastikan email diisi dan memiliki format email yang valid.
-        $request->validate([
-            'email' => ['required', 'email'],
-        ]);
+    
+public function sendResetLinkEmail(Request $request)
+{
+    $request->validate([
+        'email' => ['required', 'email'],
+    ]);
 
-        // Meminta Laravel membuat token dan mengirim notifikasi reset password.
-        $status = Password::sendResetLink(
-            $request->only('email')
-        );
+    $resetUrl = null;
 
-        // Mengembalikan pesan jika tautan berhasil dibuat.
-        if ($status === Password::RESET_LINK_SENT) {
-            return back()->with('status', __($status));
+    $status = Password::sendResetLink(
+        $request->only('email'),
+        function ($user, $token) use (&$resetUrl) {
+
+            // Membuat tautan reset password.
+            $resetUrl = route('password.reset', [
+                'token' => $token,
+                'email' => $user->getEmailForPasswordReset(),
+            ]);
+
+            // Mengirim notifikasi reset password.
+            $user->sendPasswordResetNotification($token);
+        }
+    );
+
+    if ($status === Password::RESET_LINK_SENT) {
+
+        // Tampilkan tautan secara langsung hanya di lingkungan lokal.
+        if (app()->environment('local')) {
+            return back()
+                ->with('status', __($status))
+                ->with('reset_url', $resetUrl);
         }
 
-        // Mengembalikan pesan error jika email tidak ditemukan atau pengiriman gagal.
-        return back()
-            ->withInput($request->only('email'))
-            ->withErrors(['email' => __($status)]);
+        // Di hosting, tautan dikirim melalui email.
+        return back()->with('status', __($status));
     }
+
+    return back()
+        ->withInput($request->only('email'))
+        ->withErrors(['email' => __($status)]);
+}
+
 
     // Menampilkan halaman untuk membuat password baru.
     public function showResetForm(Request $request, string $token)

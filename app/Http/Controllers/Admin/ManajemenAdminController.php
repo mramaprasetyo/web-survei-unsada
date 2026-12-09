@@ -140,6 +140,57 @@ public function store(Request $request)
         ->with('success', 'Akun Admin Unit berhasil dibuat.');
 }
 
+    
+/**
+ * Menampilkan detail akun Admin Unit.
+ */
+public function show(User $adminUnit)
+{
+    if ($redirect = $this->pastikanAdmin()) {
+        return $redirect;
+    }
+
+    // Pastikan akun yang dibuka benar-benar Admin Unit.
+    abort_unless($adminUnit->role === 'admin_unit', 404);
+
+    $adminUnit->load('unit');
+
+    return view('admin.detail-admin-unit', compact('adminUnit'));
+}
+
+/**
+ * Mengatur ulang password akun Admin Unit.
+ */
+public function resetPassword(Request $request, User $adminUnit)
+{
+    if ($redirect = $this->pastikanAdmin()) {
+        return $redirect;
+    }
+
+    // Hanya boleh mengatur ulang password akun Admin Unit.
+    abort_unless($adminUnit->role === 'admin_unit', 404);
+
+    $validated = $request->validate([
+        'current_password' => ['required', 'current_password'],
+        'password' => ['required', 'string', 'min:8', 'confirmed'],
+    ], [
+        'current_password.required' => 'Masukkan password Admin Utama untuk konfirmasi.',
+        'current_password.current_password' => 'Password Admin Utama yang dimasukkan salah.',
+        'password.required' => 'Password baru wajib diisi.',
+        'password.min' => 'Password baru minimal 8 karakter.',
+        'password.confirmed' => 'Konfirmasi password baru tidak cocok.',
+    ]);
+
+    // Model User otomatis melakukan hashing pada password.
+    $adminUnit->password = $validated['password'];
+    $adminUnit->save();
+
+    return redirect()
+        ->route('admin.manajemen-admin.detail', $adminUnit->id)
+        ->with('success', 'Password Admin Unit berhasil diperbarui.');
+}
+
+
     /**
      * Menyimpan unit baru.
      */

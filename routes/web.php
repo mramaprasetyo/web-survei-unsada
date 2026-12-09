@@ -173,6 +173,14 @@ Route::get('/admin/manajemen-admin/tambah', [ManajemenAdminController::class, 'c
 Route::post('/admin/manajemen-admin', [ManajemenAdminController::class, 'store'])
     ->name('admin.manajemen-admin.store');    
 
+// Detail Admin Unit
+Route::get('/admin/manajemen-admin/admin-unit/{adminUnit}', [ManajemenAdminController::class, 'show'])
+    ->name('admin.manajemen-admin.detail');
+
+// Reset password Admin Unit
+Route::put('/admin/manajemen-admin/admin-unit/{adminUnit}/reset-password', [ManajemenAdminController::class, 'resetPassword'])
+    ->name('admin.manajemen-admin.reset-password');
+
 Route::post('/admin/manajemen-unit', [ManajemenAdminController::class, 'storeUnit'])
     ->name('admin.manajemen-unit.store');
 
