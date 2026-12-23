@@ -824,6 +824,75 @@
     font-size: 19px;
 }
 
+
+/* Tombol status akun */
+.status-toggle-btn {
+    border: none;
+    border-radius: 7px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.status-toggle-btn.active {
+    background: #E8F5EC;
+    color: #16834A;
+}
+
+.status-toggle-btn.inactive {
+    background: #FDEBEC;
+    color: #D9363E;
+}
+
+/* Kelompok tombol aksi */
+.admin-action-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.edit-admin-btn,
+.delete-admin-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 7px;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.edit-admin-btn {
+    background: #E8F1FA;
+    color: #004680;
+}
+
+.delete-admin-btn {
+    background: #FDEBEC;
+    color: #D9363E;
+}
+
+.edit-admin-btn:hover {
+    background: #D6E7F6;
+}
+
+.delete-admin-btn:hover {
+    background: #F9D5D7;
+}
+
+.admin-action-group .material-symbols-outlined {
+    font-size: 17px;
+}
+
+
     </style>
 </head>
 
@@ -978,84 +1047,123 @@
         </form>
     </div>
 
-    <div class="table-wrap">
-        <table>
-<thead>
-    <tr>
-        <th>NO.</th>
-        <th>AKUN ADMIN</th>
-        <th>JENIS ADMIN</th>
-        <th>UNIT</th>
-        <th>STATUS AKUN</th>
-        <th>AKSI</th>
-    </tr>
-</thead>
+    
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>NO.</th>
+                <th>AKUN ADMIN</th>
+                <th>JENIS ADMIN</th>
+                <th>UNIT</th>
+                <th>STATUS AKUN</th>
+                <th>AKSI</th>
+            </tr>
+        </thead>
 
-            <tbody>
-                @forelse ($daftarUnit as $index => $unit)
-                    <tr>
-                        <td>{{ $daftarUnit->firstItem() + $index }}</td>
+        <tbody>
+            @forelse ($daftarAdmin as $index => $admin)
+                <tr>
+                    <td>{{ $daftarAdmin->firstItem() + $index }}</td>
 
-                        <td>
-                            <form action="{{ route('admin.manajemen-unit.update', $unit->id) }}"
-                                  method="POST"
-                                  class="edit-unit-form">
-                                @csrf
-                                @method('PUT')
-
-                                <input
-                                    type="text"
-                                    name="name"
-                                    class="unit-name-input"
-                                    value="{{ $unit->name }}"
-                                    maxlength="100"
-                                    required
-                                >
-
-                                <button type="submit" class="unit-save-btn">
-                                    Simpan
-                                </button>
-                            </form>
-                        </td>
-
-                        <td>
-                            <span class="unit-count">{{ $unit->admins_count }}</span>
-                            <span class="muted-text"> akun</span>
-                        </td>
-
-                        <td>
-                            <span class="unit-count">{{ $unit->surveys_count }}</span>
-                            <span class="muted-text"> survei</span>
-                        </td>
-
-                        <td>
-                            <form action="{{ route('admin.manajemen-unit.destroy', $unit->id) }}"
-                                  method="POST"
-                                  onsubmit="return confirm('Yakin ingin menghapus unit {{ addslashes($unit->name) }}?')">
-                                @csrf
-                                @method('DELETE')
-
-                                <button type="submit" class="unit-delete-btn">
-                                    <span class="material-symbols-outlined">delete</span>
-                                    Hapus
-                                </button>
-                            </form>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="6">
-                            <div class="empty-state">
-                                <span class="material-symbols-outlined">corporate_fare</span>
-                                <strong>Belum ada unit kampus</strong>
-                                <p>Tambahkan unit kampus melalui formulir di atas.</p>
+                    <td>
+                        <div class="account-cell">
+                            <div class="account-avatar">
+                                {{ strtoupper(substr($admin->name, 0, 1)) }}
                             </div>
-                        </td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
+
+                            <div>
+                                <div class="account-name">
+                                    {{ $admin->name }}
+                                </div>
+
+                                <div class="account-email">
+                                    {{ $admin->email }}
+                                </div>
+
+                                @if ($admin->id === auth()->id())
+                                    <span class="current-badge">
+                                        AKUN SEDANG DIGUNAKAN
+                                    </span>
+                                @endif
+                            </div>
+                        </div>
+                    </td>
+
+                    <td>
+                        @if ($admin->role === 'admin')
+                            <span class="role-badge">Admin Utama</span>
+                        @else
+                            <span class="role-badge unit">Admin Unit</span>
+                        @endif
+                    </td>
+
+                    <td>{{ $admin->unit?->name ?? '—' }}</td>
+
+                    <td>
+                        @if ($admin->role === 'admin_unit')
+                            <form action="{{ route('admin.manajemen-admin.toggle-status', $admin->id) }}"
+                                  method="POST">
+                                @csrf
+                                @method('PATCH')
+
+                                <button type="submit"
+                                        class="status-toggle-btn {{ $admin->is_active ? 'active' : 'inactive' }}"
+                                        onclick="return confirm('Yakin ingin {{ $admin->is_active ? 'menonaktifkan' : 'mengaktifkan' }} akun ini?')">
+                                    {{ $admin->is_active ? 'Aktif' : 'Nonaktif' }}
+                                </button>
+                            </form>
+                        @else
+                            <span class="status-toggle-btn active">Aktif</span>
+                        @endif
+                    </td>
+
+                    <td>
+                        @if ($admin->role === 'admin_unit')
+                            <div class="admin-action-group">
+                                <a href="{{ route('admin.manajemen-admin.edit', $admin->id) }}"
+                                   class="edit-admin-btn">
+                                    <span class="material-symbols-outlined">edit</span>
+                                    Edit
+                                </a>
+
+                                <a href="{{ route('admin.manajemen-admin.detail', $admin->id) }}"
+                                   class="detail-btn">
+                                    <span class="material-symbols-outlined">visibility</span>
+                                    Detail
+                                </a>
+
+                                <form action="{{ route('admin.manajemen-admin.destroy', $admin->id) }}"
+                                      method="POST"
+                                      onsubmit="return confirm('Yakin ingin menghapus akun Admin Unit ini?')">
+                                    @csrf
+                                    @method('DELETE')
+
+                                    <button type="submit" class="delete-admin-btn">
+                                        <span class="material-symbols-outlined">delete</span>
+                                        Hapus
+                                    </button>
+                                </form>
+                            </div>
+                        @else
+                            <span class="muted-text">—</span>
+                        @endif
+                    </td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <span class="material-symbols-outlined">manage_accounts</span>
+                            <strong>Data admin tidak ditemukan</strong>
+                            <p>Belum ada akun yang sesuai dengan pencarian atau filter.</p>
+                        </div>
+                    </td>
+                </tr>
+            @endforelse
+        </tbody>
+    </table>
+</div>
 
     @if ($daftarUnit->hasPages())
         <div class="pagination-wrap">
@@ -1073,9 +1181,9 @@
 
 <div class="panel-header">
     <div>
-        <div class="panel-title">Daftar Akun Administrator</div>
+        <div class="panel-title">Daftar Akun Administrator Yang Telah Aktif</div>
         <div class="panel-description">
-            Kelola akun Admin utama dan Admin Unit.
+            Untuk Mengaktifkan akun Unit Yang Telah Dibuat di Manajemen Unit,Anda Perlu manambahkan Nama User dan Alamat Email Di Tambah Admin.
         </div>
     </div>
 
@@ -1141,94 +1249,119 @@
 
                 </div>
 
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>NO.</th>
-                                <th>AKUN ADMIN</th>
-                                <th>JENIS ADMIN</th>
-                                <th>UNIT</th>
-                                <th>STATUS AKUN</th>
-                            </tr>
-                        </thead>
+                
 
-                        <tbody>
-                            @forelse ($daftarAdmin as $index => $admin)
-                                <tr>
-                                    <td>{{ $daftarAdmin->firstItem() + $index }}</td>
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>NO.</th>
+                <th>NAMA UNIT</th>
+                <th>JUMLAH ADMIN UNIT</th>
+                <th>JUMLAH SURVEI</th>
+                <th>AKSI</th>
+            </tr>
+        </thead>
 
-                                    <td>
-                                        <div class="account-cell">
-                                            <div class="account-avatar">
-                                                {{ strtoupper(substr($admin->name, 0, 1)) }}
-                                            </div>
+        <tbody>
+            @forelse ($daftarUnit as $index => $unit)
+                <tr>
+                    <td>{{ $daftarUnit->firstItem() + $index }}</td>
 
-                                            <div>
-                                                <div class="account-name">
-                                                    {{ $admin->name }}
-                                                </div>
-                                                <div class="account-email">
-                                                    {{ $admin->email }}
-                                                </div>
+                    <td>
+                        <div class="account-cell">
+                            <div class="account-avatar">
+                                {{ strtoupper(substr($unit->name, 0, 1)) }}
+                            </div>
+                            <div class="account-name">
+                                {{ $unit->name }}
+                            </div>
+                        </div>
+                    </td>
 
-                                                @if ($admin->id === auth()->id())
-                                                    <span class="current-badge">
-                                                        AKUN SEDANG DIGUNAKAN
-                                                    </span>
-                                                @endif
-                                            </div>
-                                        </div>
-                                    </td>
+                    <td>{{ $unit->admins_count }}</td>
 
-                                    <td>
-                                        @if ($admin->role === 'admin')
-                                            <span class="role-badge">
-                                                Admin Utama
-                                            </span>
-                                        @else
-                                            <span class="role-badge unit">
-                                                Admin Unit
-                                            </span>
-                                        @endif
-                                    </td>
+                    <td>{{ $unit->surveys_count }}</td>
 
-                                    <td>
-                                        {{ $admin->unit?->name ?? '—' }}
-                                    </td>
+                    <td>
+                        <div class="admin-action-group">
+                            <button type="button"
+                                    class="edit-admin-btn"
+                                    onclick="editUnit({{ $unit->id }}, @js($unit->name))">
+                                <span class="material-symbols-outlined">edit</span>
+                                Edit
+                            </button>
 
-                                    <td>
-                                        <span class="role-badge">
-                                            Aktif
-                                        </span>
-                                    </td>
-<td>
-    @if ($admin->role === 'admin_unit')
-        <a href="{{ route('admin.manajemen-admin.detail', $admin->id) }}"
-           class="detail-btn">
-            <span class="material-symbols-outlined">visibility</span>
-            Detail
-        </a>
-    @else
-        <span class="muted-text">—</span>
-    @endif
-</td>
+                            <form action="{{ route('admin.manajemen-unit.destroy', $unit->id) }}"
+                                  method="POST"
+                                  onsubmit="return confirm('Yakin ingin menghapus unit ini?')">
+                                @csrf
+                                @method('DELETE')
 
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="5">
-                                        <div class="empty-state">
-                                            <span class="material-symbols-outlined">manage_accounts</span>
-                                            <strong>Data admin tidak ditemukan</strong>
-                                            <p>Belum ada akun yang sesuai dengan pencarian atau filter.</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
+                                <button type="submit" class="delete-admin-btn">
+                                    <span class="material-symbols-outlined">delete</span>
+                                    Hapus
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="5">
+                        <div class="empty-state">
+                            <strong>Belum ada unit kampus</strong>
+                            <p>Silakan tambahkan unit kampus terlebih dahulu.</p>
+                        </div>
+                    </td>
+                </tr>
+            @endforelse
+        </tbody>
+    </table>
+</div>
+
+
+<div id="editUnitBox" class="add-unit-box" style="display:none;">
+    <h3>Edit Nama Unit</h3>
+
+    <form id="editUnitForm" method="POST" class="add-unit-form">
+        @csrf
+        @method('PUT')
+
+        <input type="text"
+               id="editUnitName"
+               name="name"
+               class="unit-name-input"
+               maxlength="100"
+               required>
+
+        <button type="submit" class="unit-add-btn">
+            Simpan Perubahan
+        </button>
+
+        <button type="button"
+                class="delete-admin-btn"
+                onclick="document.getElementById('editUnitBox').style.display='none'">
+            Batal
+        </button>
+    </form>
+</div>
+
+<script>
+function editUnit(id, name) {
+    const form = document.getElementById('editUnitForm');
+
+    form.action = `/admin/manajemen-unit/${id}`;
+
+    document.getElementById('editUnitName').value = name;
+    document.getElementById('editUnitBox').style.display = 'block';
+
+    document.getElementById('editUnitBox').scrollIntoView({
+        behavior: 'smooth',
+        block: 'center'
+    });
+}
+</script>
 
                 @if ($daftarAdmin->hasPages())
                     <div class="pagination-wrap">

@@ -86,7 +86,7 @@ Route::middleware('guest')->group(function () {
 |--------------------------------------------------------------------------
 */
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'adminunit.password'])->group(function () {
     // Konfirmasi penghapusan akun melalui Google
 Route::get('/auth/google/hapus-akun', [GoogleAuthController::class, 'redirectForDelete'])
     ->name('google.delete.redirect');
@@ -154,6 +154,13 @@ Route::get('/admin/data-responden/{id}', [DataRespondenController::class, 'show'
     Route::put('/admin/pengaturan-sistem/password', [PengaturanSistemController::class, 'updatePassword'])
     ->name('admin.pengaturan-sistem.password');    
 
+    // Ganti password sementara Admin Unit
+    Route::get('/admin-unit/ganti-password', [AuthController::class, 'showAdminUnitChangePassword'])
+    ->name('admin-unit.password.change');
+
+    Route::put('/admin-unit/ganti-password', [AuthController::class, 'updateAdminUnitPassword'])
+    ->name('admin-unit.password.update');
+
     // Dashboard Admin Unit    
     Route::get('/admin-unit/dashboard', [AuthController::class, 'adminUnitDashboard'])
     ->name('admin-unit.dashboard');    
@@ -173,9 +180,21 @@ Route::get('/admin/manajemen-admin/tambah', [ManajemenAdminController::class, 'c
 Route::post('/admin/manajemen-admin', [ManajemenAdminController::class, 'store'])
     ->name('admin.manajemen-admin.store');    
 
+Route::patch('/admin/manajemen-admin/admin-unit/{adminUnit}/status',[ManajemenAdminController::class, 'toggleStatus'])
+->name('admin.manajemen-admin.toggle-status');    
+
 // Detail Admin Unit
 Route::get('/admin/manajemen-admin/admin-unit/{adminUnit}', [ManajemenAdminController::class, 'show'])
     ->name('admin.manajemen-admin.detail');
+
+Route::get('/admin/manajemen-admin/admin-unit/{adminUnit}/edit', [ManajemenAdminController::class, 'edit'])
+    ->name('admin.manajemen-admin.edit');
+
+Route::put('/admin/manajemen-admin/admin-unit/{adminUnit}', [ManajemenAdminController::class, 'update'])
+    ->name('admin.manajemen-admin.update');
+    
+Route::delete('/admin/manajemen-admin/admin-unit/{adminUnit}', [ManajemenAdminController::class, 'destroy'])
+    ->name('admin.manajemen-admin.destroy');
 
 // Reset password Admin Unit
 Route::put('/admin/manajemen-admin/admin-unit/{adminUnit}/reset-password', [ManajemenAdminController::class, 'resetPassword'])

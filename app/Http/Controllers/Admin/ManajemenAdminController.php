@@ -127,17 +127,19 @@ public function store(Request $request)
         'unit_id.unique' => 'Unit tersebut sudah memiliki Admin Unit.',
     ]);
 
-    User::create([
+    $adminUnit = User::create([
         'name' => $validated['name'],
         'email' => $validated['email'],
         'password' => $validated['password'],
         'role' => 'admin_unit',
         'unit_id' => $validated['unit_id'],
+        'must_change_password' => true,
     ]);
 
     return redirect()
-        ->route('admin.manajemen-admin', ['tab' => 'admin'])
-        ->with('success', 'Akun Admin Unit berhasil dibuat.');
+        ->route('admin.manajemen-admin.detail', $adminUnit->id)
+        ->with('success', 'Akun Admin Unit berhasil dibuat.')
+        ->with('temporary_password', $validated['password']);
 }
 
     
@@ -158,6 +160,81 @@ public function show(User $adminUnit)
     return view('admin.detail-admin-unit', compact('adminUnit'));
 }
 
+
+/**
+ * Menampilkan formulir edit Admin Unit.
+ */
+public function edit(User $adminUnit)
+{
+    if ($redirect = $this->pastikanAdmin()) {
+        return $redirect;
+    }
+
+    abort_unless($adminUnit->role === 'admin_unit', 404);
+
+    $adminUnit->load('unit');
+
+    return view('admin.edit-admin-unit', compact('adminUnit'));
+}
+
+/**
+ * Memperbarui nama dan email Admin Unit.
+ */
+public function update(Request $request, User $adminUnit)
+{
+    if ($redirect = $this->pastikanAdmin()) {
+        return $redirect;
+    }
+
+    abort_unless($adminUnit->role === 'admin_unit', 404);
+
+    $validated = $request->validate([
+        'name' => ['required', 'string', 'max:255'],
+        'email' => [
+            'required',
+            'email',
+            'max:255',
+            'unique:users,email,' . $adminUnit->id,
+        ],
+    ], [
+        'name.required' => 'Nama wajib diisi.',
+        'email.required' => 'Email wajib diisi.',
+        'email.email' => 'Format email tidak valid.',
+        'email.unique' => 'Email sudah digunakan akun lain.',
+    ]);
+
+    $adminUnit->update($validated);
+
+    return redirect()
+        ->route('admin.manajemen-admin')
+        ->with('success', 'Data Admin Unit berhasil diperbarui.');
+}
+
+/**
+ * Menghapus akun Admin Unit.
+ */
+public function destroy(User $adminUnit)
+{
+    if ($redirect = $this->pastikanAdmin()) {
+        return $redirect;
+    }
+
+    abort_unless($adminUnit->role === 'admin_unit', 404);
+
+    // Lindungi data survei dan respons yang sudah dimiliki.
+    if ($adminUnit->surveys()->exists() || $adminUnit->responses()->exists()) {
+        return redirect()->route('admin.manajemen-admin')
+            ->with('error', 'Akun tidak dapat dihapus karena masih memiliki data survei atau respons. Silakan nonaktifkan akun tersebut.');
+    }
+
+    $adminUnit->delete();
+
+    return redirect()->route('admin.manajemen-admin')
+        ->with('success', 'Akun Admin Unit berhasil dihapus.');
+}
+
+
+
 /**
  * Mengatur ulang password akun Admin Unit.
  */
@@ -167,7 +244,6 @@ public function resetPassword(Request $request, User $adminUnit)
         return $redirect;
     }
 
-    // Hanya boleh mengatur ulang password akun Admin Unit.
     abort_unless($adminUnit->role === 'admin_unit', 404);
 
     $validated = $request->validate([
@@ -181,13 +257,39 @@ public function resetPassword(Request $request, User $adminUnit)
         'password.confirmed' => 'Konfirmasi password baru tidak cocok.',
     ]);
 
-    // Model User otomatis melakukan hashing pada password.
+    // Simpan password baru dan wajibkan Admin Unit menggantinya.
     $adminUnit->password = $validated['password'];
+    $adminUnit->must_change_password = true;
     $adminUnit->save();
 
     return redirect()
         ->route('admin.manajemen-admin.detail', $adminUnit->id)
-        ->with('success', 'Password Admin Unit berhasil diperbarui.');
+        ->with('success', 'Password Admin Unit berhasil direset.')
+        ->with('temporary_password', $validated['password']);
+}
+
+
+/**
+ * Mengubah status aktif/nonaktif akun Admin Unit.
+ */
+public function toggleStatus(User $adminUnit)
+{
+    if ($redirect = $this->pastikanAdmin()) {
+        return $redirect;
+    }
+
+    abort_unless($adminUnit->role === 'admin_unit', 404);
+
+    $adminUnit->is_active = !$adminUnit->is_active;
+    $adminUnit->save();
+
+    $pesan = $adminUnit->is_active
+        ? 'Akun Admin Unit berhasil diaktifkan.'
+        : 'Akun Admin Unit berhasil dinonaktifkan.';
+
+    return redirect()
+        ->route('admin.manajemen-admin')
+        ->with('success', $pesan);
 }
 
 

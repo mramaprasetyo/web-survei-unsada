@@ -176,6 +176,27 @@
             border-color: var(--blue);
         }
 
+.password-wrapper {
+    position: relative;
+}
+
+.password-wrapper .form-control {
+    padding-right: 45px;
+}
+
+.toggle-password {
+    position: absolute;
+    right: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 5px;
+}
+
         .hint {
             color: var(--muted);
             font-size: 11px;
@@ -368,29 +389,51 @@
                         </div>
                     </div>
 
-                    <div class="form-group">
-                        <label for="password">Password</label>
-                        <input
-                            type="password"
-                            id="password"
-                            name="password"
-                            class="form-control"
-                            placeholder="Minimal 8 karakter"
-                            required
-                        >
-                    </div>
+<div class="form-group">
+    <label for="password">Password</label>
 
-                    <div class="form-group">
-                        <label for="password_confirmation">Konfirmasi Password</label>
-                        <input
-                            type="password"
-                            id="password_confirmation"
-                            name="password_confirmation"
-                            class="form-control"
-                            placeholder="Masukkan ulang password"
-                            required
-                        >
-                    </div>
+    <div class="password-wrapper">
+        <input
+            type="password"
+            id="password"
+            name="password"
+            class="form-control"
+            placeholder="Minimal 8 karakter"
+            required
+        >
+
+        <button
+            type="button"
+            class="toggle-password"
+            onclick="togglePassword('password', this)"
+        >
+            Lihat
+        </button>
+    </div>
+</div>
+
+<div class="form-group">
+    <label for="password_confirmation">Konfirmasi Password</label>
+
+    <div class="password-wrapper">
+        <input
+            type="password"
+            id="password_confirmation"
+            name="password_confirmation"
+            class="form-control"
+            placeholder="Masukkan ulang password"
+            required
+        >
+
+        <button
+            type="button"
+            class="toggle-password"
+            onclick="togglePassword('password_confirmation', this)"
+        >
+            Lihat
+        </button>
+    </div>
+</div>
 
                     <div class="form-actions">
                         <a href="{{ route('admin.manajemen-admin', ['tab' => 'admin']) }}"
@@ -410,6 +453,20 @@
 
     </main>
 </div>
+
+<script>
+    function togglePassword(inputId, button) {
+        const input = document.getElementById(inputId);
+
+        if (input.type === 'password') {
+            input.type = 'text';
+            button.textContent = 'Sembunyi';
+        } else {
+            input.type = 'password';
+            button.textContent = 'Lihat';
+        }
+    }
+</script>
 
 </body>
 </html>

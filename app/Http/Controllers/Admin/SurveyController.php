@@ -859,41 +859,60 @@ public function update(Request $request, Survey $survey)
         }
 
         // Jika gambar berasal dari template.
-        elseif (!empty($element['existing_image_path'])) {
-            $sourcePath = $element['existing_image_path'];
-            $disk = Storage::disk('public');
+        
+elseif (!empty($element['existing_image_path'])) {
+    $sourcePath = $element['existing_image_path'];
+    $disk = Storage::disk('public');
 
-            // Hanya izinkan gambar dari folder template.
-            if (
-                !str_starts_with($sourcePath, 'survey-templates/') ||
-                !$disk->exists($sourcePath)
-            ) {
-                throw new \RuntimeException(
-                    'Gambar template tidak ditemukan atau tidak valid.'
-                );
-            }
+    // Pastikan file sumber benar-benar tersedia.
+    if (!$disk->exists($sourcePath)) {
+        throw new \RuntimeException(
+            'Gambar yang digunakan tidak ditemukan.'
+        );
+    }
 
-            $extension = pathinfo(
-                $sourcePath,
-                PATHINFO_EXTENSION
-            );
+    // Jika gambar merupakan gambar lama milik survei ini,
+    // gunakan kembali file yang sama tanpa menyalinnya.
+    if (
+        str_starts_with($sourcePath, 'surveys/elements/') &&
+        in_array($sourcePath, $oldFiles, true)
+    ) {
+        $imagePath = $sourcePath;
+    }
 
-            $fileName = bin2hex(random_bytes(16));
+    // Jika gambar berasal dari Bank Survei/template,
+    // salin ke folder elemen survei.
+    elseif (str_starts_with($sourcePath, 'survey-templates/')) {
+        $extension = pathinfo(
+            $sourcePath,
+            PATHINFO_EXTENSION
+        );
 
-            if ($extension) {
-                $fileName .= '.' . $extension;
-            }
+        $fileName = bin2hex(random_bytes(16));
 
-            $imagePath = 'surveys/elements/' . $fileName;
-
-            if (!$disk->copy($sourcePath, $imagePath)) {
-                throw new \RuntimeException(
-                    'Gagal menyalin gambar dari template.'
-                );
-            }
-
-            $uploadedFiles[] = $imagePath;
+        if ($extension) {
+            $fileName .= '.' . $extension;
         }
+
+        $imagePath = 'surveys/elements/' . $fileName;
+
+        if (!$disk->copy($sourcePath, $imagePath)) {
+            throw new \RuntimeException(
+                'Gagal menyalin gambar dari template.'
+            );
+        }
+
+        $uploadedFiles[] = $imagePath;
+    }
+
+    // Tolak path lain yang bukan milik survei atau template.
+    else {
+        throw new \RuntimeException(
+            'Lokasi gambar tidak valid.'
+        );
+    }
+}
+
     }
 
     $survey->elements()->create([
@@ -1248,3 +1267,4 @@ public function publish(Survey $survey)
             ->with('success', 'Survei berhasil dipindahkan ke Tempat Sampah.');
     }
 }
+ 

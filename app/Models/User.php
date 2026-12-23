@@ -23,6 +23,8 @@ class User extends Authenticatable
         'role',
         'status',
         'unit_id',
+        'must_change_password',
+        'is_active',
     ];
 
     protected $hidden = [
@@ -35,6 +37,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'must_change_password' => 'boolean',
+            'is_active' => 'boolean',
         ];
     }
 

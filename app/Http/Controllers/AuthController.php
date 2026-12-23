@@ -31,13 +31,14 @@ class AuthController extends Controller
         'name' => $validated['name'],
         'email' => $validated['email'],
         'status' => $validated['status'],
-        'password' => Hash::make($validated['password']),
+        'password' => $validated['password'],
         'role' => 'responden',
     ]);
 
     Auth::login($user);
 
     $request->session()->regenerate();
+    
 
     return redirect()->route('dashboard');
 }
@@ -48,32 +49,54 @@ class AuthController extends Controller
     }
 
     public function login(Request $request)
-    {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
+{
+    $credentials = $request->validate([
+        'email' => ['required', 'email'],
+        'password' => ['required', 'string'],
+    ]);
+
+    if (!Auth::attempt(
+        $credentials,
+        $request->boolean('remember')
+    )) {
+        throw ValidationException::withMessages([
+            'email' => 'Email atau password yang kamu masukkan salah.',
         ]);
+    }
 
-        if (!Auth::attempt(
-            $credentials,
-            $request->boolean('remember')
-        )) {
-            throw ValidationException::withMessages([
-                'email' => 'Email atau password yang kamu masukkan salah.',
-            ]);
-        }
+    $request->session()->regenerate();
 
-        $request->session()->regenerate();
+    $user = Auth::user();
 
-        if (Auth::user()->role === 'admin') {
-    return redirect()->route('admin.dashboard');
-}
+    // Cek apakah akun Admin Unit sedang nonaktif.
+    if ($user->role === 'admin_unit' && !$user->is_active) {
+        Auth::logout();
 
-if (Auth::user()->role === 'admin_unit') {
-    return redirect()->route('admin-unit.dashboard');
-}
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
-return redirect()->route('dashboard');
+        throw ValidationException::withMessages([
+            'email' => 'Akun Admin Unit sedang dinonaktifkan. Silakan hubungi Admin Utama.',
+        ]);
+    }
+
+    // Admin Unit wajib mengganti password sementara.
+    if (
+        $user->role === 'admin_unit' &&
+        $user->must_change_password
+    ) {
+        return redirect()->route('admin-unit.password.change');
+    }
+
+    if ($user->role === 'admin') {
+        return redirect()->route('admin.dashboard');
+    }
+
+    if ($user->role === 'admin_unit') {
+        return redirect()->route('admin-unit.dashboard');
+    }
+
+    return redirect()->route('dashboard');
 }
 
     public function logout(Request $request)
@@ -197,5 +220,51 @@ public function adminUnitDashboard()
         'totalAnswers',
         'unit'
     ));
+}
+
+
+public function showAdminUnitChangePassword()
+{
+    $user = Auth::user();
+
+    abort_unless($user && $user->role === 'admin_unit', 403);
+
+    return view('auth.admin-unit-change-password');
+}
+
+public function updateAdminUnitPassword(Request $request)
+{
+    $user = Auth::user();
+
+    abort_unless($user && $user->role === 'admin_unit', 403);
+
+    $validated = $request->validate([
+        'current_password' => ['required', 'current_password'],
+        'password' => [
+            'required',
+            'string',
+            'min:8',
+            'confirmed',
+            'different:current_password',
+        ],
+    ], [
+        'current_password.required' => 'Masukkan password sementara saat ini.',
+        'current_password.current_password' => 'Password sementara yang dimasukkan salah.',
+        'password.required' => 'Password baru wajib diisi.',
+        'password.min' => 'Password baru minimal 8 karakter.',
+        'password.confirmed' => 'Konfirmasi password baru tidak cocok.',
+        'password.different' => 'Password baru harus berbeda dari password sementara.',
+    ]);
+
+    // Password otomatis di-hash oleh cast pada model User.
+    $user->password = $validated['password'];
+    $user->must_change_password = false;
+    $user->save();
+
+    $request->session()->regenerate();
+
+    return redirect()
+        ->route('admin-unit.dashboard')
+        ->with('success', 'Password berhasil diganti. Selamat datang.');
 }
 }

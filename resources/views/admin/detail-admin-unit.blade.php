@@ -489,6 +489,27 @@
         @if (session('success'))
             <div class="alert success">{{ session('success') }}</div>
         @endif
+        @if (session('temporary_password'))
+    <div class="alert success">
+        <strong>Password sementara Admin Unit:</strong>
+
+        <div style="font-size: 20px; font-weight: 700; margin: 12px 0;">
+            {{ session('temporary_password') }}
+        </div>
+
+        <p>
+            Silakan salin dan berikan password ini kepada Admin Unit.
+            Password hanya ditampilkan satu kali dan wajib diganti saat login pertama.
+        </p>
+
+        <button
+            type="button"
+            onclick="navigator.clipboard.writeText(@js(session('temporary_password'))).then(() => alert('Password berhasil disalin.'))"
+        >
+            Salin Password
+        </button>
+    </div>
+@endif
 
         @if ($errors->any())
             <div class="alert error">
@@ -540,8 +561,15 @@
 
                     <div>
                         <div class="detail-label">Status Akun</div>
-                        <div><span class="role-badge">Aktif</span></div>
-                    </div>
+                        <div>
+    @if ($adminUnit->is_active)
+        <span class="role-badge">Aktif</span>
+    @else
+        <span class="role-badge" style="background:#FEE2E2; color:#B91C1C;">
+            Nonaktif
+        </span>
+    @endif
+</div>
 
                     <div>
                         <div class="detail-label">Tanggal Dibuat</div>
