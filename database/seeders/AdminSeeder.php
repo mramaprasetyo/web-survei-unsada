@@ -4,25 +4,39 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
+use RuntimeException;
 
 class AdminSeeder extends Seeder
 {
     public function run(): void
     {
-        $password = env('ADMIN_DEFAULT_PASSWORD');
+        $password = config('services.admin.default_password');
 
-        if (!$password) {
-            return;
+        if (blank($password)) {
+            throw new RuntimeException(
+                'ADMIN_DEFAULT_PASSWORD belum diatur pada file .env.'
+            );
         }
 
-        User::updateOrCreate(
+        $admin = User::firstOrCreate(
             ['email' => 'admin@unsada.ac.id'],
             [
                 'name' => 'Admin UNSADA',
-                'password' => Hash::make($password),
+                'password' => $password,
                 'role' => 'admin',
+                'is_active' => true,
+                'must_change_password' => false,
             ]
         );
+
+        if ($admin->wasRecentlyCreated) {
+            $this->command?->info(
+                'Akun Admin Utama berhasil dibuat.'
+            );
+        } else {
+            $this->command?->info(
+                'Akun Admin Utama sudah tersedia. Data akun tidak diubah.'
+            );
+        }
     }
 }

@@ -41,4 +41,8 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI'),
     ],
 
+    'admin' => [
+        'default_password' => env('ADMIN_DEFAULT_PASSWORD'),
+    ],
+
 ];
